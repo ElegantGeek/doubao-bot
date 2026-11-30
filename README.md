@@ -9,7 +9,7 @@
 
 ## 安装
 
-1. 下载 `豆包BOT-v2.5.0.zip`，解压到技能目录（或直接导入技能）。
+1. 下载 `豆包BOT-v2.6.0.zip`，解压到技能目录（或直接导入技能）。
 2. 首次使用按技能提问回答两轮，落盘公司章程。
 3. 把 `~/.ego/bin` 加进 PATH，之后直接敲 `ego`。
 4. `ego doctor` 必须全绿。
@@ -18,11 +18,11 @@
 
 ```bash
 # 哈希
-awk '{print $1"  "$3}' SHA256SUMS-2.5.0.txt | sha256sum -c -
+awk '{print $1"  "$3}' SHA256SUMS-2.6.0.txt | sha256sum -c -
 # 字节数
 while read -r hash size name; do
   [ "$(wc -c < "$name")" -eq "$size" ] || echo "SIZE MISMATCH: $name"
-done < SHA256SUMS-2.5.0.txt
+done < SHA256SUMS-2.6.0.txt
 ```
 
 ## 版本历史
