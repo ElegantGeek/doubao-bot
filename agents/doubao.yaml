@@ -1,0 +1,7 @@
+interface:
+  display_name: "豆包BOT"
+  short_description: "V2.1.0 · 豆包BOT · 装一次，之后只说话"
+  default_prompt: "使用 $doubao-bot 帮我安装多会话总控"
+
+policy:
+  allow_implicit_invocation: false
