@@ -310,7 +310,7 @@ check('audit 抓出指挥部亲手改的文件', r.code === 0 && r.json.unowned.
 
 // 24. 章程 / 组织 / 更新检查
 r = run(e1, ['version']);
-check('version 报版本号', r.code === 0 && r.json.version === '2.5.0', r.out + r.err);
+check('version 报版本号', r.code === 0 && r.json.version === '2.6.0', r.out + r.err);
 r = run(e1, ['charter']);
 check('charter 输出公司章程', r.code === 0 && r.out.includes('公司章程') && r.out.includes('分发'), r.out + r.err);
 r = run(e1, ['new', '建制项目', '--name', 'orgp']);
@@ -319,11 +319,14 @@ r = run(e1, ['org', 'init', orgp]);
 check('org init 建三个部门', r.code === 0 && r.json.created.length === 3 && r.json.slots.length === 3, r.out + r.err);
 r = run(e1, ['org', 'init', orgp]);
 check('org init 可重入不重复建', r.code === 0 && r.json.created.length === 0, r.out + r.err);
+r = run(e1, ['config', 'set', 'update.url=']);
+r = run(e1, ['update', 'check', '--force', '--json']);
+check('update 未配置时明确提示', r.code === 0 && r.json.status === 'unconfigured', r.out + r.err);
 const cfx = path.join(e1.base, 'fixture.json');
 fs.writeFileSync(cfx, JSON.stringify({ latest: '9.9.9' }));
 r = run(e1, ['update', 'check', '--force', '--json', '--fixture', cfx]);
 check('update 发现新版', r.code === 0 && r.json.status === 'outdated' && r.json.latest === '9.9.9', r.out + r.err);
-fs.writeFileSync(cfx, JSON.stringify({ latest: '2.5.0' }));
+fs.writeFileSync(cfx, JSON.stringify({ latest: '2.6.0' }));
 r = run(e1, ['update', 'check', '--force', '--json', '--fixture', cfx]);
 check('update 同版本判最新', r.code === 0 && r.json && r.json.status === 'current', r.out + r.err);
 

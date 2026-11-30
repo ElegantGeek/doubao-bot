@@ -1,4 +1,13 @@
-# 豆包BOT 2.5.0
+# 豆包BOT 2.6.0
+
+更新源切到 GitHub Releases。
+
+## Added
+
+- 更新检查支持 GitHub Releases：读 `releases/latest` 的 tag 判版本，不需要 API token，不受 API 限流。
+- `update.url` 为空时明确提示「还没配置更新地址」，不再假装查过。
+
+## 2.5.0
 
 公司化版本：一个对话当 CEO，活交给部门。
 

@@ -18,7 +18,7 @@ const HOME_EGO = path.join(os.homedir(), '.ego');
 const GLOBAL_CFG = path.join(HOME_EGO, 'config.json');
 const DOUBAO = process.env.EGO_DOUBAO_BIN || 'doubao';
 
-const VERSION = '2.5.0';
+const VERSION = '2.6.0';
 
 const DEFAULTS = {
   root: path.join(os.homedir(), 'EGProjects'),
@@ -34,8 +34,8 @@ const DEFAULTS = {
   report: 'start,blocked,deliver',
   scope: 'project_only',
   update: {
-    url: 'https://1817773289.share.123pan.cn/123pan/vzovjv-xDsbh?pwd=geek',
-    root: '豆包BOT',
+    url: '',          // GitHub Releases 或 123 云盘公开分享，二选一填
+    root: '豆包BOT',   // 123pan 模式下项目文件夹名；分享根即项目根填 "."
     ttl_hours: 24,
   },
   output: 'json',
@@ -1743,6 +1743,23 @@ function cmdOrg(pos, opt) {
   return ok({ project: meta.slug, slots: Object.values(slots).map((s) => ({ name: s.name, kind: s.kind, scope: s.scope, session_id: s.session_id || '' })) });
 }
 
+function githubParts(url) {
+  const m = /github\.com\/([^/\s]+)\/([^/\s#?]+)/.exec(String(url || ''));
+  if (!m) return null;
+  return { owner: m[1], repo: m[2].replace(/\.git$/, '') };
+}
+
+function githubLatest(owner, repo) {
+  const r = spawnSync('curl', ['-sS', '-o', '/dev/null', '-D', '-', '--max-time', '20', `https://github.com/${owner}/${repo}/releases/latest`], { encoding: 'utf8' });
+  if (r.status !== 0) return { error: (r.stderr || '').slice(0, 200) || 'curl failed' };
+  const loc = /^location:\s*(.+)$/im.exec(r.stdout || '');
+  if (!loc) return { error: '没有 releases/latest 跳转（可能还没发 Release）' };
+  const url = loc[1].trim();
+  const tag = /\/tag\/(.+)$/.exec(url);
+  if (!tag) return { error: '跳转里没有 tag' };
+  return { tag: decodeURIComponent(tag[1]), url };
+}
+
 function shareParts(url) {
   const m = /https:\/\/([^/]+)\/123pan\/([^?\s]+)(?:\?pwd=([^&\s]+))?/.exec(String(url || ''));
   if (!m) return null;
@@ -1801,6 +1818,18 @@ function cmdUpdate(pos, opt) {
     return reportUpdate({ ...cached, cached: true });
   }
 
+  if (!up.url) return reportUpdate({ status: 'unconfigured', reason: '还没配置更新地址（GitHub 仓库或 123 云盘分享）', url: '', cached: false });
+
+  const gh = githubParts(up.url);
+  if (gh) {
+    const ghLatest = githubLatest(gh.owner, gh.repo);
+    if (ghLatest.error) return reportUpdate({ status: 'unknown', reason: `读 GitHub Releases 失败：${ghLatest.error}`, url: up.url, cached: false });
+    const latest = ghLatest.tag.replace(/^v/i, '');
+    const payload = { at: nowIso(), latest, status: cmpSemver(latest, VERSION) > 0 ? 'outdated' : 'current', url: up.url, release: ghLatest.url };
+    writeJson(cachePath, payload);
+    return reportUpdate({ ...payload, cached: false });
+  }
+
   const parts = shareParts(up.url);
   if (!parts) return reportUpdate({ status: 'unknown', reason: '更新地址格式不认识', url: up.url, cached: false });
 
@@ -1838,7 +1867,7 @@ function cmdUpdate(pos, opt) {
       url: info.url,
       cached: !!info.cached,
       reason: info.reason || null,
-      hint: status === 'outdated' ? `有新版本 ${latest}：到 ${info.url} 下载豆包BOT-v${latest}.zip，或按 README 更新` : null,
+      hint: status === 'outdated' ? `有新版本 ${latest}：到 ${info.release || info.url} 下载发布件` : status === 'unconfigured' ? 'ego config set update.url=<GitHub Release 链接>' : null,
     };
     if (opt.json) return console.log(JSON.stringify(out, null, 2));
     if (opt.quiet) {
@@ -1849,6 +1878,7 @@ function cmdUpdate(pos, opt) {
       current: `已是最新：V${VERSION}`,
       outdated: `有新版本：V${VERSION} → V${latest}　${info.url}`,
       unpublished: `云端还没有发布：${info.reason || ''}`,
+      unconfigured: `还没配置更新地址：等老板给 GitHub Release 链接后 ego config set update.url=<链接>`,
       unknown: `检查没成功：${info.reason || '网络或分享不可用'}`,
     }[status];
     console.log(line || `状态未知：V${VERSION}`);
